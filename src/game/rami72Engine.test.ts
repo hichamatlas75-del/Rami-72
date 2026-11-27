@@ -315,7 +315,7 @@ describe('rami72Engine', () => {
         0
       )!;
       const attachChoice = decideAIDrawSource({
-        hand: [card('9', 'clubs')],
+        hand: [card('9', 'clubs'), card('2', 'spades')],
         topDiscard: card('6', 'hearts'),
         hasOpened: true,
         tableMelds: [tableMeld],
@@ -809,6 +809,192 @@ describe('rami72Engine', () => {
           requiredThreshold: 72,
           difficulty: 'maitre',
           mustOpenWithDiscard: true,
+        })
+      ).toBe('stock');
+    });
+
+    it('Rule 1: caps opening laydown at 14 cards (always keeps at least 1 card to discard out of 15)', () => {
+      const m1 = validateMeld([card('R', 'hearts'), card('R', 'diamonds'), card('R', 'clubs')], 0)!; // 3
+      const m2 = validateMeld([card('10', 'spades'), card('V', 'spades'), card('D', 'spades')], 0)!; // 3
+      const m3 = validateMeld([card('7', 'hearts'), card('7', 'diamonds'), card('7', 'clubs')], 0)!; // 3
+      const m4 = validateMeld([card('4', 'clubs'), card('5', 'clubs'), card('6', 'clubs')], 0)!; // 3
+      const m5 = validateMeld([card('2', 'spades'), card('2', 'hearts'), card('2', 'diamonds')], 0)!; // 3 -> 15 cards total
+
+      const tooMany = validateOpeningMelds([m1, m2, m3, m4, m5], 72);
+      expect(tooMany.valid).toBe(false);
+      expect(tooMany.exceedsMaxCards).toBe(true);
+      expect(tooMany.cardCount).toBe(15);
+
+      // 15-card hand where all 15 cards can be combined (4+4+4+3 = 15):
+      // solver must drop 1 card so at most 14 cards are laid down (leaving 1 to discard)
+      const full15Hand = [
+        card('R', 'hearts'),
+        card('R', 'diamonds'),
+        card('R', 'clubs'),
+        card('R', 'spades'), // 4-card pure set
+        card('9', 'spades'),
+        card('10', 'spades'),
+        card('V', 'spades'),
+        card('D', 'spades'), // 4-card pure run
+        card('5', 'hearts'),
+        card('6', 'hearts'),
+        card('7', 'hearts'),
+        card('8', 'hearts'), // 4-card pure run
+        card('3', 'clubs'),
+        card('3', 'diamonds'),
+        card('3', 'hearts'), // 3-card pure set -> 15 cards total
+      ];
+      const sol = findBestOpeningMelds(full15Hand, 0, 72);
+      expect(sol.melds.length).toBeGreaterThan(0);
+      expect(sol.usedCardIds.size).toBe(14);
+      expect(full15Hand.length - sol.usedCardIds.size).toBe(1);
+      expect(validateOpeningMelds(sol.melds, 72).valid).toBe(true);
+
+      const disjoint14 = findBestDisjointMelds(full15Hand, 0, 14);
+      expect(disjoint14.usedCardIds.size).toBe(14);
+    });
+
+    it('Rule 2: waives the 72-point rule when an unopened player lays down 14 cards (+ 1 discard) with >= 1 pure set and >= 1 pure run', () => {
+      const pureSetTwos = validateMeld([card('2', 'spades'), card('2', 'hearts'), card('2', 'clubs')], 0)!; // 6 pts (3)
+      const pureRunLow = validateMeld([card('3', 'diamonds'), card('4', 'diamonds'), card('5', 'diamonds')], 0)!; // 12 pts (3)
+      const pureSetThrees = validateMeld([card('3', 'spades'), card('3', 'hearts'), card('3', 'clubs'), card('3', 'diamonds', 1)], 0)!; // 12 pts (4)
+      const jokerRun = validateMeld([card('4', 'clubs'), card('5', 'clubs'), card('6', 'clubs'), joker(1)], 0)!; // 22 pts (4)
+      // Total: 14 cards, 30 pure pts, 52 total pts (< 72 and < 95!)
+
+      const validFull14 = validateOpeningMelds(
+        [pureSetTwos, pureRunLow, pureSetThrees, jokerRun],
+        95
+      );
+      expect(validFull14.valid).toBe(true);
+      expect(validFull14.isFullHandOpening).toBe(true);
+      expect(validFull14.cardCount).toBe(14);
+      expect(validFull14.totalPoints).toBe(52);
+
+      // Still rejected if 14 cards have NO pure run (even with Jokers or pure sets)
+      const pureSetFours = validateMeld([card('4', 'spades'), card('4', 'hearts'), card('4', 'diamonds'), card('4', 'clubs', 1)], 0)!; // 4
+      const pureSetFives = validateMeld([card('5', 'spades'), card('5', 'hearts'), card('5', 'diamonds')], 0)!; // 3
+      const noPureRun14 = validateOpeningMelds(
+        [pureSetTwos, pureSetThrees, pureSetFours, pureSetFives],
+        72
+      ); // 3+4+4+3 = 14 cards, 0 pure runs
+      expect(noPureRun14.valid).toBe(false);
+      expect(noPureRun14.hasPureRun).toBe(false);
+
+      // Still rejected if 14 cards have NO pure set
+      const pureRun2 = validateMeld([card('2', 'hearts'), card('3', 'hearts'), card('4', 'hearts'), card('5', 'hearts')], 0)!; // 4
+      const pureRun3 = validateMeld([card('6', 'spades'), card('7', 'spades'), card('8', 'spades')], 0)!; // 3
+      const noPureSet14 = validateOpeningMelds(
+        [pureRunLow, pureRun2, pureRun3, jokerRun],
+        72
+      ); // 3+4+3+4 = 14 cards, 0 pure sets
+      expect(noPureSet14.valid).toBe(false);
+      expect(noPureSet14.hasPureSet).toBe(false);
+
+      // Still enforces 72 pts for 13 cards (< 14)
+      const shortRun = validateMeld([card('4', 'clubs'), card('5', 'clubs'), card('6', 'clubs')], 0)!; // 3
+      const thirteenCardsLow = validateOpeningMelds(
+        [pureSetTwos, pureRunLow, pureSetThrees, shortRun],
+        72
+      ); // 3+3+4+3 = 13 cards, 45 pts
+      expect(thirteenCardsLow.valid).toBe(false);
+      expect(thirteenCardsLow.isFullHandOpening).toBe(false);
+
+      // Solver finds the 14-card <72 pts opening on a 15-card hand (14 combined + 1 deadwood)
+      const low15Hand = [
+        card('2', 'spades'),
+        card('2', 'hearts'),
+        card('2', 'clubs'),
+        card('3', 'diamonds'),
+        card('4', 'diamonds'),
+        card('5', 'diamonds'),
+        card('3', 'spades'),
+        card('3', 'hearts'),
+        card('3', 'clubs'),
+        card('3', 'diamonds', 1),
+        card('4', 'clubs'),
+        card('5', 'clubs'),
+        card('6', 'clubs'),
+        joker(1),
+        card('9', 'hearts'), // 15th card to discard
+      ];
+      const sol = findBestOpeningMelds(low15Hand, 0, 95);
+      expect(sol.usedCardIds.size).toBe(14);
+      expect(sol.totalPoints).toBeLessThan(72);
+      expect(validateOpeningMelds(sol.melds, 95).valid).toBe(true);
+      expect(canOpen(low15Hand, 0, 95)).toBe(true);
+      expect(canGoOut(low15Hand, 0, false, 95)).toBe(true);
+
+      // Also works with restrictedDiscardCardId in a 2nd run/set outside mandatory pure set & pure run
+      const solWithDiscard = findBestOpeningMelds(
+        low15Hand,
+        0,
+        95,
+        card('6', 'clubs').id
+      );
+      expect(solWithDiscard.usedCardIds.size).toBe(14);
+      expect(
+        validateOpeningMelds(solWithDiscard.melds, 95, card('6', 'clubs').id).valid
+      ).toBe(true);
+    });
+
+    it('Rule 3: forbids an opened Rami 72 player with only 1 card left from drawing the discard pile', () => {
+      expect(
+        canPlayerDrawDiscard({
+          isSimple: false,
+          isInitialTapisCard: false,
+          hasOpened: true,
+          hasTopDiscard: true,
+          handSize: 1,
+        })
+      ).toBe(false);
+
+      expect(
+        canPlayerDrawDiscard({
+          isSimple: false,
+          isInitialTapisCard: false,
+          hasOpened: true,
+          hasTopDiscard: true,
+          handSize: 2,
+        })
+      ).toBe(true);
+
+      // Simple mode is unaffected
+      expect(
+        canPlayerDrawDiscard({
+          isSimple: true,
+          isInitialTapisCard: false,
+          hasOpened: false,
+          hasTopDiscard: true,
+          handSize: 1,
+        })
+      ).toBe(true);
+
+      // AI opened with 1 card left must draw from stock even if topDiscard is a Joker or extends a table meld
+      const tableMeld = validateMeld(
+        [card('3', 'hearts'), card('4', 'hearts'), card('5', 'hearts')],
+        0
+      )!;
+      expect(
+        decideAIDrawSource({
+          hand: [card('9', 'clubs')],
+          topDiscard: card('6', 'hearts'),
+          hasOpened: true,
+          tableMelds: [tableMeld],
+          playerIndex: 1,
+          requiredThreshold: 72,
+          difficulty: 'maitre',
+        })
+      ).toBe('stock');
+
+      expect(
+        decideAIDrawSource({
+          hand: [card('9', 'clubs')],
+          topDiscard: joker(1),
+          hasOpened: true,
+          tableMelds: [tableMeld],
+          playerIndex: 1,
+          requiredThreshold: 72,
+          difficulty: 'maitre',
         })
       ).toBe('stock');
     });

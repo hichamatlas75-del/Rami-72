@@ -98,16 +98,16 @@ export function GameTable({
       : null;
 
   return (
-    <div className="flex min-h-[100dvh] w-full flex-col bg-[#07130E] text-[#F5F2EB] lg:h-screen lg:overflow-hidden">
+    <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[#07130E] text-[#F5F2EB]">
       {/* Strict 3-Zone Top Bar */}
-      <header className="z-30 flex items-center justify-between gap-2 border-b border-white/10 bg-[#081510]/95 px-3 py-2 sm:gap-3 sm:px-6 sm:py-2.5">
-        <div className="flex items-center gap-2 min-w-0">
+      <header className="z-30 flex shrink-0 items-center justify-between gap-1.5 border-b border-white/10 bg-[#081510]/95 px-2 py-1.5 sm:gap-3 sm:px-6 sm:py-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <button
             type="button"
             onClick={onExitToMenu}
             aria-label="Retour au menu principal"
             title="Menu principal"
-            className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-[#D4DDD9] shrink-0 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158]"
+            className="inline-flex h-[32px] w-[32px] sm:h-[34px] sm:w-[34px] items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-[#D4DDD9] shrink-0 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158]"
           >
             <Home className="h-4 w-4" />
           </button>
@@ -236,7 +236,7 @@ export function GameTable({
       </header>
 
       {/* Main Felt Card Table */}
-      <main className="relative flex flex-1 flex-col justify-between overflow-x-hidden lg:overflow-hidden felt-surface">
+      <main className="relative flex min-h-0 flex-1 flex-col justify-between overflow-hidden felt-surface">
         {!feltFailed && (
           <img
             src={feltTableImage}
@@ -264,7 +264,7 @@ export function GameTable({
         />
 
         {/* MIDDLE ZONE: Pioche & Défausse (Left) + Tapis des Combinaisons (Right) */}
-        <section className="relative z-10 mx-auto my-2 flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-3 px-4 sm:flex-row sm:gap-5 sm:px-6">
+        <section className="relative z-10 mx-auto my-1 flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-1.5 px-2 sm:my-2 sm:flex-row sm:gap-5 sm:px-6">
           <StockAndThresholdPanel
             isSimple={isSimple}
             humanOpened={humanOpened}

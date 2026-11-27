@@ -40,10 +40,10 @@ export function SuitIcon({
 export type CardSize = 'table' | 'xs' | 'sm' | 'md';
 
 const SIZE_CLASSES: Record<CardSize, string> = {
-  table: 'w-11 h-16 sm:w-12 sm:h-[68px] rounded-md',
+  table: 'w-9 h-[52px] sm:w-12 sm:h-[68px] rounded-md',
   xs: 'w-9 h-13 rounded-md',
-  sm: 'w-14 h-20 sm:w-16 sm:h-23 rounded-lg',
-  md: 'w-[60px] h-[88px] sm:w-[70px] sm:h-[102px] lg:w-[76px] lg:h-[112px] rounded-xl',
+  sm: 'w-11 h-16 sm:w-16 sm:h-23 rounded-md sm:rounded-lg',
+  md: 'w-[42px] h-[62px] min-[400px]:w-[46px] min-[400px]:h-[66px] sm:w-[70px] sm:h-[102px] lg:w-[76px] lg:h-[112px] rounded-lg sm:rounded-xl',
 };
 
 interface CardBackProps {
@@ -125,39 +125,39 @@ export function PlayingCard({
       }`}
     >
       <div className="pointer-events-none absolute inset-[2px] rounded-[inherit] border border-[#D4AF37]/50" />
-      <div className="relative z-10 flex w-full items-center justify-between px-1.5 pt-1 text-[#8F1D24]">
-        <span className={`font-display font-bold leading-none ${isCompact ? 'text-[10px]' : 'text-xs'}`}>
+      <div className="relative z-10 flex w-full items-center justify-between px-1 pt-0.5 sm:px-1.5 sm:pt-1 text-[#8F1D24]">
+        <span className={`font-display font-bold leading-none ${isCompact ? 'text-[9px] sm:text-[10px]' : 'text-[10px] sm:text-xs'}`}>
           ★
         </span>
         {!isCompact && (
-          <span className="font-display text-[9px] font-semibold tracking-wider text-[#9A7418]">
+          <span className="hidden sm:inline font-display text-[9px] font-semibold tracking-wider text-[#9A7418]">
             JOKER
           </span>
         )}
       </div>
 
-      <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-1 text-center">
+      <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-0.5 sm:px-1 text-center">
         {represents ? (
           <div
             className={`flex flex-col items-center leading-none ${
               SUIT_META[represents.suit].isRed ? 'text-[#B91C1C]' : 'text-[#141820]'
             }`}
           >
-            <span className="font-display text-xs font-bold">{represents.rank}</span>
-            <SuitIcon suit={represents.suit} className="mt-0.5 h-3 w-3" />
+            <span className="font-display text-[11px] sm:text-xs font-bold">{represents.rank}</span>
+            <SuitIcon suit={represents.suit} className="mt-0.5 h-2.5 w-2.5 sm:h-3 sm:w-3" />
           </div>
         ) : (
           <div className="flex flex-col items-center">
             <svg
               viewBox="0 0 24 24"
               fill="currentColor"
-              className={`${isCompact ? 'h-4 w-4' : 'h-6 w-6'} text-[#B58922]`}
+              className={`${isCompact ? 'h-3.5 w-3.5 sm:h-4 sm:w-4' : 'h-4 w-4 sm:h-6 sm:w-6'} text-[#B58922]`}
               aria-hidden="true"
             >
               <path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z" />
             </svg>
             {!isCompact && (
-              <span className="mt-1 font-display text-[10px] font-semibold tracking-wide text-[#8F1D24]">
+              <span className="hidden sm:inline mt-1 font-display text-[10px] font-semibold tracking-wide text-[#8F1D24]">
                 Joker
               </span>
             )}
@@ -165,8 +165,8 @@ export function PlayingCard({
         )}
       </div>
 
-      <div className="relative z-10 flex w-full items-center justify-end px-1.5 pb-1 text-[#8F1D24]">
-        <span className={`font-display font-bold leading-none ${isCompact ? 'text-[10px]' : 'text-xs'}`}>
+      <div className="relative z-10 flex w-full items-center justify-end px-1 pb-0.5 sm:px-1.5 sm:pb-1 text-[#8F1D24]">
+        <span className={`font-display font-bold leading-none ${isCompact ? 'text-[9px] sm:text-[10px]' : 'text-[10px] sm:text-xs'}`}>
           ★
         </span>
       </div>
@@ -198,15 +198,15 @@ export function PlayingCard({
           <div className="pointer-events-none absolute inset-[2px] rounded-[inherit] border border-[#E9E2D2]" />
 
           {/* Top-left rank + suit */}
-          <div className={`relative z-10 flex items-start justify-between ${isCompact ? 'px-1 pt-0.5' : 'px-1.5 pt-1'} ${colorClass}`}>
+          <div className={`relative z-10 flex items-start justify-between ${isCompact ? 'px-0.5 pt-0.5 sm:px-1' : 'px-1 pt-0.5 sm:px-1.5 sm:pt-1'} ${colorClass}`}>
             <div className="flex flex-col items-center leading-none">
               <span
                 className={`font-display font-bold tracking-tight ${
                   size === 'table'
-                    ? 'text-[13px]'
+                    ? 'text-[11px] sm:text-[13px]'
                     : size === 'sm'
-                    ? 'text-sm'
-                    : 'text-base sm:text-lg'
+                    ? 'text-xs sm:text-sm'
+                    : 'text-[13px] sm:text-lg'
                 }`}
               >
                 {rank}
@@ -215,10 +215,10 @@ export function PlayingCard({
                 suit={suit}
                 className={
                   size === 'table'
-                    ? 'mt-0.5 h-2.5 w-2.5'
+                    ? 'mt-0.5 h-2 w-2 sm:h-2.5 sm:w-2.5'
                     : size === 'sm'
-                    ? 'mt-0.5 h-3 w-3'
-                    : 'mt-0.5 h-3.5 w-3.5'
+                    ? 'mt-0.5 h-2.5 w-2.5 sm:h-3 sm:w-3'
+                    : 'mt-0.5 h-2.5 w-2.5 sm:h-3.5 sm:w-3.5'
                 }
               />
             </div>
@@ -227,31 +227,34 @@ export function PlayingCard({
           {/* Center symbol */}
           <div className={`relative z-10 flex flex-1 items-center justify-center ${colorClass}`}>
             {isCourt && !isCompact ? (
-              <div className="flex flex-col items-center rounded border border-[#E5DEC9] bg-[#F5F0E4]/80 px-1.5 py-0.5">
-                <SuitIcon suit={suit} className="h-4 w-4 sm:h-5 sm:w-5" />
-                <span className="font-display text-[9px] font-semibold uppercase tracking-wider opacity-80">
-                  {RANK_LABEL[rank]}
-                </span>
-              </div>
+              <>
+                <SuitIcon suit={suit} className="h-4 w-4 opacity-90 sm:hidden" />
+                <div className="hidden sm:flex flex-col items-center rounded border border-[#E5DEC9] bg-[#F5F0E4]/80 px-1.5 py-0.5">
+                  <SuitIcon suit={suit} className="h-4 w-4 sm:h-5 sm:w-5" />
+                  <span className="font-display text-[9px] font-semibold uppercase tracking-wider opacity-80">
+                    {RANK_LABEL[rank]}
+                  </span>
+                </div>
+              </>
             ) : (
               <SuitIcon
                 suit={suit}
                 className={
                   size === 'table'
-                    ? 'h-4 w-4 opacity-90'
+                    ? 'h-3.5 w-3.5 sm:h-4 sm:w-4 opacity-90'
                     : size === 'sm'
-                    ? 'h-5 w-5 opacity-90'
+                    ? 'h-4 w-4 sm:h-5 sm:w-5 opacity-90'
                     : rank === 'A'
-                    ? 'h-8 w-8'
-                    : 'h-6 w-6 opacity-90'
+                    ? 'h-5 w-5 sm:h-8 sm:w-8'
+                    : 'h-4 w-4 sm:h-6 sm:w-6 opacity-90'
                 }
               />
             )}
           </div>
 
-          {/* Bottom-right index (hidden on ultra-compact table slots to maximize clarity) */}
+          {/* Bottom-right index (hidden on compact table slots and small mobile portrait cards) */}
           {!isCompact && (
-            <div className={`relative z-10 flex items-end justify-end px-1.5 pb-1 ${colorClass}`}>
+            <div className={`relative z-10 hidden sm:flex items-end justify-end px-1.5 pb-1 ${colorClass}`}>
               <div className="flex rotate-180 flex-col items-center leading-none">
                 <span className="font-display text-sm font-bold tracking-tight">
                   {rank}
@@ -283,18 +286,19 @@ export function PlayingCard({
         aria-label={label}
         className={`relative block text-left transition-transform duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158] focus-visible:ring-offset-1 focus-visible:ring-offset-[#0C3F2A] ${SIZE_CLASSES[size]} ${
           selected || moving
-            ? '-translate-y-4 cursor-pointer'
+            ? '-translate-y-2 sm:-translate-y-4 cursor-pointer'
             : disabled
             ? 'pointer-events-none opacity-90'
-            : 'cursor-pointer hover:-translate-y-2'
+            : 'cursor-pointer hover:-translate-y-1.5 sm:hover:-translate-y-2'
         } ${className}`}
       >
         {newlyDrawn && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -top-2.5 left-1 z-30 rounded-full bg-[#10B981] px-1.5 py-0.5 font-sans text-[9px] font-bold leading-none tracking-tight text-[#042416] shadow-[0_3px_10px_rgba(16,185,129,0.5)]"
+            className="pointer-events-none absolute -top-2 left-0.5 sm:-top-2.5 sm:left-1 z-30 rounded-full bg-[#10B981] px-1 py-0.5 sm:px-1.5 font-sans text-[7px] sm:text-[9px] font-bold leading-none tracking-tight text-[#042416] shadow-[0_3px_10px_rgba(16,185,129,0.5)]"
           >
-            Nouvelle
+            <span className="sm:hidden">New</span>
+            <span className="hidden sm:inline">Nouvelle</span>
           </span>
         )}
         {cardInner}

@@ -174,11 +174,11 @@ export function PlayerHandArea({
   return (
     <section
       aria-label="Votre main et vos actions"
-      className="relative z-20 mx-auto flex w-full max-w-6xl flex-col items-center px-3 pb-3 pt-1 sm:px-6 sm:pb-4"
+      className="relative z-20 mx-auto flex w-full max-w-6xl shrink-0 flex-col items-center px-1.5 pb-1.5 pt-0.5 sm:px-6 sm:pb-4 sm:pt-1"
     >
       {/* Pre-opening / Private Hand Staging Strip */}
       {stagedMelds.length > 0 && (
-        <div className="mb-2 flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D4AF37]/40 bg-[#081B13]/92 px-3.5 py-2">
+        <div className="mb-1 flex w-full flex-wrap items-center justify-between gap-1.5 rounded-xl border border-[#D4AF37]/40 bg-[#081B13]/92 px-2 py-1.5 sm:mb-2 sm:gap-2 sm:px-3.5 sm:py-2">
           <div className="flex flex-wrap items-center gap-2">
             {isSimple ? (
               <span className="text-xs font-medium text-[#E5C158]">
@@ -213,16 +213,26 @@ export function PlayerHandArea({
                 >
                   {stagedOpeningCheck.hasPureRun ? '✓' : '✕'} Suite sans joker
                 </span>
-                <span
-                  className={`inline-flex items-center rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums whitespace-nowrap ${
-                    stagedOpeningCheck.meetsPureMin
-                      ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
-                      : 'border-amber-400/35 bg-amber-500/10 text-amber-200'
-                  }`}
-                >
-                  {stagedOpeningCheck.meetsPureMin ? '✓ ' : ''}Sans joker{' '}
-                  {stagedOpeningCheck.purePoints}/{INITIAL_OPENING_PURE_MIN} pts
-                </span>
+                {stagedOpeningCheck.exceedsMaxCards ? (
+                  <span className="inline-flex items-center rounded-md border border-amber-400/35 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums whitespace-nowrap text-amber-200">
+                    ✕ Max 14 cartes ({stagedOpeningCheck.cardCount}/14)
+                  </span>
+                ) : stagedOpeningCheck.isFullHandOpening ? (
+                  <span className="inline-flex items-center rounded-md border border-emerald-400/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[11px] font-medium whitespace-nowrap text-emerald-200">
+                    ✓ 14 cartes (72 pts non requis)
+                  </span>
+                ) : (
+                  <span
+                    className={`inline-flex items-center rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums whitespace-nowrap ${
+                      stagedOpeningCheck.meetsPureMin
+                        ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
+                        : 'border-amber-400/35 bg-amber-500/10 text-amber-200'
+                    }`}
+                  >
+                    {stagedOpeningCheck.meetsPureMin ? '✓ ' : ''}Sans joker{' '}
+                    {stagedOpeningCheck.purePoints}/{INITIAL_OPENING_PURE_MIN} pts
+                  </span>
+                )}
                 {mustOpenWithDiscardCard && (
                   <span
                     className={`inline-flex items-center rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-medium whitespace-nowrap ${
@@ -329,7 +339,12 @@ export function PlayerHandArea({
                 }`}
               >
                 {canCommitStagedOpening
-                  ? `Étaler sur le tapis (${stagedTotalPoints} pts)`
+                  ? stagedOpeningCheck.isFullHandOpening &&
+                    stagedTotalPoints < requiredThreshold
+                    ? `Étaler 14 cartes (${stagedTotalPoints} pts)`
+                    : `Étaler sur le tapis (${stagedTotalPoints} pts)`
+                  : stagedOpeningCheck.exceedsMaxCards
+                  ? 'Max 14 cartes (gardez 1 carte)'
                   : mustOpenWithDiscardCard &&
                     !stagedOpeningCheck.usesRestrictedDiscard
                   ? `Inclure « ${formatCardShort(mustOpenWithDiscardCard)} »`
@@ -350,11 +365,13 @@ export function PlayerHandArea({
       )}
 
       {/* Action & Guidance Bar */}
-      <div className="mb-2 flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#071610]/85 px-3.5 py-2 backdrop-blur-xs">
-        <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs sm:text-sm">
-          <span className="font-mono text-xs tabular-nums text-[#A8BBB2] whitespace-nowrap">
+      <div className="mb-1 flex w-full flex-wrap items-center justify-between gap-1.5 rounded-xl border border-white/10 bg-[#071610]/85 px-2 py-1.5 backdrop-blur-xs sm:mb-2 sm:gap-2 sm:px-3.5 sm:py-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] sm:gap-2 sm:text-sm">
+          <span className="font-mono text-[11px] sm:text-xs tabular-nums text-[#A8BBB2] whitespace-nowrap">
             Main : <strong className="text-white">{visibleHumanHand.length}</strong>{' '}
-            {visibleHumanHand.length > 1 ? 'cartes' : 'carte'}
+            <span className="hidden sm:inline">
+              {visibleHumanHand.length > 1 ? 'cartes' : 'carte'}
+            </span>
           </span>
           {lastDrawnCard && (
             <>
@@ -384,7 +401,9 @@ export function PlayerHandArea({
                 : isInitialTapisCard
                 ? 'À vous · Prenez la 15e carte dévoilée ou piochez caché'
                 : humanOpened
-                ? 'À vous · Prenez la dernière carte jetée ou piochez caché'
+                ? visibleHumanHand.length <= 1
+                  ? 'À vous · Dernière carte en main : piochez uniquement caché'
+                  : 'À vous · Prenez la dernière carte jetée ou piochez caché'
                 : canOpenWithSecondaryDiscard && topDiscard
                 ? `À vous · Piochez caché ou prenez « ${formatCardShort(topDiscard)} » pour étaler (2e trio/suite)`
                 : 'À vous · Piochez d’abord une carte cachée'}
@@ -580,8 +599,11 @@ export function PlayerHandArea({
                 }
                 className="min-h-[38px] rounded-lg bg-[#D4AF37] px-3.5 py-1.5 text-xs font-semibold text-[#081510] whitespace-nowrap shrink-0 transition-colors hover:bg-[#E5C158]"
               >
-                Étaler sur le tapis (
-                {stagedTotalPoints + selectedMeldBundle.totalPoints} pts)
+                {directOpeningCheck.isFullHandOpening &&
+                stagedTotalPoints + selectedMeldBundle.totalPoints <
+                  requiredThreshold
+                  ? `Étaler 14 cartes (${stagedTotalPoints + selectedMeldBundle.totalPoints} pts)`
+                  : `Étaler sur le tapis (${stagedTotalPoints + selectedMeldBundle.totalPoints} pts)`}
               </button>
             ) : (
               <button
@@ -596,10 +618,22 @@ export function PlayerHandArea({
           {!reorderMode && !isSimple && isHumanPlay && humanOpened && selectedMeldBundle && (
             <button
               type="button"
+              disabled={visibleHumanHand.length - selectedCards.length < 1}
               onClick={() => onCommitMelds(selectedMeldBundle.melds, false)}
-              className="min-h-[38px] rounded-lg bg-[#D4AF37] px-3.5 py-1.5 text-xs font-semibold text-[#081510] whitespace-nowrap shrink-0 transition-colors hover:bg-[#E5C158]"
+              title={
+                visibleHumanHand.length - selectedCards.length < 1
+                  ? 'Gardez au moins 1 carte en main à défausser.'
+                  : undefined
+              }
+              className={`min-h-[38px] rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                visibleHumanHand.length - selectedCards.length < 1
+                  ? 'cursor-not-allowed border border-white/15 bg-white/[0.06] text-[#9BB0A7]'
+                  : 'bg-[#D4AF37] text-[#081510] hover:bg-[#E5C158]'
+              }`}
             >
-              Étaler ({selectedMeldBundle.totalPoints} pts)
+              {visibleHumanHand.length - selectedCards.length < 1
+                ? 'Gardez 1 carte à défausser'
+                : `Étaler (${selectedMeldBundle.totalPoints} pts)`}
             </button>
           )}
 
@@ -625,122 +659,154 @@ export function PlayerHandArea({
             <button
               type="button"
               onClick={() => handleSelectSort('suit')}
-              className={`inline-flex min-h-[34px] items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+              className={`inline-flex min-h-[28px] sm:min-h-[34px] items-center gap-1 rounded-md px-2 sm:px-2.5 py-0.5 sm:py-1 text-[11px] sm:text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                 !reorderMode && sortMode === 'suit'
                   ? 'bg-[#173A2A] text-[#FDFBF7]'
                   : 'text-[#A6B7AF] hover:text-white'
               }`}
               title="Trier par couleur pour voir les suites"
             >
-              <Layers className="h-3.5 w-3.5" />
+              <Layers className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               Suites
             </button>
             <button
               type="button"
               onClick={() => handleSelectSort('rank')}
-              className={`inline-flex min-h-[34px] items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+              className={`inline-flex min-h-[28px] sm:min-h-[34px] items-center gap-1 rounded-md px-2 sm:px-2.5 py-0.5 sm:py-1 text-[11px] sm:text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                 !reorderMode && sortMode === 'rank'
                   ? 'bg-[#173A2A] text-[#FDFBF7]'
                   : 'text-[#A6B7AF] hover:text-white'
               }`}
               title="Trier par valeur pour voir les trios et carrés"
             >
-              <ArrowUpDown className="h-3.5 w-3.5" />
+              <ArrowUpDown className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               Trios
             </button>
             <button
               type="button"
               onClick={handleToggleReorderMode}
               aria-pressed={reorderMode}
-              className={`inline-flex min-h-[34px] items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+              className={`inline-flex min-h-[28px] sm:min-h-[34px] items-center gap-1 rounded-md px-2 sm:px-2.5 py-0.5 sm:py-1 text-[11px] sm:text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                 reorderMode
                   ? 'bg-[#0E3A4D] text-[#7DD3FC] ring-1 ring-[#38BDF8]/50'
                   : 'text-[#A6B7AF] hover:text-white'
               }`}
               title="Déplacer manuellement les cartes de votre main"
             >
-              <MoveHorizontal className="h-3.5 w-3.5" />
+              <MoveHorizontal className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               {reorderMode ? 'Terminer' : 'Déplacer'}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Player's Interactive Hand (supports mouse drag & drop + tap-to-move + mobile horizontal scroll) */}
-      <div className="w-full overflow-x-auto pb-1">
-        <div
-          className={`mx-auto flex w-max min-w-full items-end justify-center px-2 pt-8 ${handOverlapClass}`}
-        >
-          {visibleHumanHand.map((card, index) => {
-            const isSelected = !reorderMode && selectedIds.has(card.id);
-            const isMoving = activeMovingCard?.id === card.id;
-            const isDropTarget =
-              dragOverCardId === card.id && draggingCardId !== card.id;
-            const isNewlyDrawn = card.id === lastDrawnCardId;
+      {/* Player's Interactive Hand: 2 balanced rows on mobile portrait (no scroll), 1-row fan on sm+ */}
+      {(() => {
+        const renderHandCard = (card: Card, index: number) => {
+          const isSelected = !reorderMode && selectedIds.has(card.id);
+          const isMoving = activeMovingCard?.id === card.id;
+          const isDropTarget =
+            dragOverCardId === card.id && draggingCardId !== card.id;
+          const isNewlyDrawn = card.id === lastDrawnCardId;
 
-            return (
-              <div
-                key={card.id}
-                draggable
-                onDragStart={(e) => {
-                  e.dataTransfer.setData('text/plain', card.id);
-                  e.dataTransfer.effectAllowed = 'move';
-                  setDraggingCardId(card.id);
-                }}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  e.dataTransfer.dropEffect = 'move';
-                  if (dragOverCardId !== card.id) {
-                    setDragOverCardId(card.id);
-                  }
-                }}
-                onDragLeave={() => {
-                  if (dragOverCardId === card.id) {
-                    setDragOverCardId(null);
-                  }
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  const fromId =
-                    draggingCardId || e.dataTransfer.getData('text/plain');
-                  if (fromId && fromId !== card.id) {
-                    onReorderHandCard(fromId, card.id);
-                  }
-                  setDraggingCardId(null);
+          return (
+            <div
+              key={card.id}
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData('text/plain', card.id);
+                e.dataTransfer.effectAllowed = 'move';
+                setDraggingCardId(card.id);
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                if (dragOverCardId !== card.id) {
+                  setDragOverCardId(card.id);
+                }
+              }}
+              onDragLeave={() => {
+                if (dragOverCardId === card.id) {
                   setDragOverCardId(null);
-                }}
-                onDragEnd={() => {
-                  setDraggingCardId(null);
-                  setDragOverCardId(null);
-                }}
-                style={{
-                  zIndex:
-                    isSelected || isMoving
-                      ? 40 + index
-                      : isNewlyDrawn
-                      ? 25 + index
-                      : index + 1,
-                }}
-                className={`shrink-0 hover:z-50 focus-within:z-50 ${
-                  draggingCardId === card.id ? 'opacity-50' : ''
-                } ${!isHumanPlay && !reorderMode ? 'cursor-grab active:cursor-grabbing' : ''}`}
-              >
-                <PlayingCard
-                  card={card}
-                  size="md"
-                  interactive
-                  selected={isSelected}
-                  moving={isMoving}
-                  dropTarget={isDropTarget}
-                  newlyDrawn={isNewlyDrawn}
-                  disabled={!isHumanPlay && !reorderMode}
-                  onClick={() => handleCardClick(card.id)}
-                />
+                }
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                const fromId =
+                  draggingCardId || e.dataTransfer.getData('text/plain');
+                if (fromId && fromId !== card.id) {
+                  onReorderHandCard(fromId, card.id);
+                }
+                setDraggingCardId(null);
+                setDragOverCardId(null);
+              }}
+              onDragEnd={() => {
+                setDraggingCardId(null);
+                setDragOverCardId(null);
+              }}
+              style={{
+                zIndex:
+                  isSelected || isMoving
+                    ? 40 + index
+                    : isNewlyDrawn
+                    ? 25 + index
+                    : index + 1,
+              }}
+              className={`shrink-0 hover:z-50 focus-within:z-50 ${
+                draggingCardId === card.id ? 'opacity-50' : ''
+              } ${!isHumanPlay && !reorderMode ? 'cursor-grab active:cursor-grabbing' : ''}`}
+            >
+              <PlayingCard
+                card={card}
+                size="md"
+                interactive
+                selected={isSelected}
+                moving={isMoving}
+                dropTarget={isDropTarget}
+                newlyDrawn={isNewlyDrawn}
+                disabled={!isHumanPlay && !reorderMode}
+                onClick={() => handleCardClick(card.id)}
+              />
+            </div>
+          );
+        };
+
+        const splitIdx =
+          visibleHumanHand.length > 8
+            ? Math.ceil(visibleHumanHand.length / 2)
+            : visibleHumanHand.length;
+        const mobileTopRow = visibleHumanHand.slice(0, splitIdx);
+        const mobileBottomRow = visibleHumanHand.slice(splitIdx);
+
+        return (
+          <>
+            {/* Mobile portrait: all cards visible at once without horizontal scroll */}
+            <div className="flex w-full flex-col items-center gap-1 pt-2.5 pb-0.5 sm:hidden">
+              <div className="flex w-full items-end justify-center gap-[2px] min-[400px]:gap-[3px] max-[359px]:gap-0 max-[359px]:-space-x-1">
+                {mobileTopRow.map((card, i) => renderHandCard(card, i))}
               </div>
-            );
-          })}
-        </div>
-      </div>
+              {mobileBottomRow.length > 0 && (
+                <div className="flex w-full items-end justify-center gap-[2px] min-[400px]:gap-[3px] max-[359px]:gap-0 max-[359px]:-space-x-1">
+                  {mobileBottomRow.map((card, i) =>
+                    renderHandCard(card, splitIdx + i)
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Tablet & Desktop: single-row overlapping fan */}
+            <div className="hidden w-full overflow-x-auto pb-1 sm:block">
+              <div
+                className={`mx-auto flex w-max min-w-full items-end justify-center px-2 pt-8 ${handOverlapClass}`}
+              >
+                {visibleHumanHand.map((card, index) =>
+                  renderHandCard(card, index)
+                )}
+              </div>
+            </div>
+          </>
+        );
+      })()}
     </section>
   );
 }

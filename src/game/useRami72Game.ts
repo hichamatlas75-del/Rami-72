@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  MAX_OPENING_CARDS,
   OpeningValidationResult,
   canPlayerDrawDiscard,
   chooseAIDiscard,
@@ -398,20 +399,32 @@ export function useRami72Game(params: {
       };
     }
 
-    if (stagedMelds.length > 0 || visibleHumanHand.length < 3) {
+    if (stagedMelds.length > 0 || visibleHumanHand.length < 4) {
       return null;
     }
-    const best = humanOpened
-      ? findBestDisjointMelds(visibleHumanHand, 0)
+    const maxLayCards = Math.min(MAX_OPENING_CARDS, visibleHumanHand.length - 1);
+    let best = humanOpened
+      ? findBestDisjointMelds(visibleHumanHand, 0, maxLayCards)
       : findBestOpeningMelds(
           visibleHumanHand,
           0,
           requiredThreshold,
           state.mustOpenWithDiscardId
         );
-    if (best.melds.length === 0) return null;
+    if (
+      humanOpened &&
+      visibleHumanHand.length - best.usedCardIds.size !== 1
+    ) {
+      const cov = findBestCoverageMelds(visibleHumanHand, 0, maxLayCards);
+      if (visibleHumanHand.length - cov.usedCardIds.size === 1) {
+        best = cov;
+      }
+    }
+    if (best.melds.length === 0 || best.usedCardIds.size > MAX_OPENING_CARDS) {
+      return null;
+    }
     const remainingCount = visibleHumanHand.length - best.usedCardIds.size;
-    if (remainingCount > 1) return null;
+    if (remainingCount !== 1) return null;
     return {
       melds: best.melds,
       totalPoints: best.totalPoints,
@@ -467,7 +480,13 @@ export function useRami72Game(params: {
 
   const extendableMeldIds = useMemo(() => {
     const ids = new Set<string>();
-    if (isSimple || !isHumanPlay || !humanOpened || selectedCards.length === 0) {
+    if (
+      isSimple ||
+      !isHumanPlay ||
+      !humanOpened ||
+      selectedCards.length === 0 ||
+      visibleHumanHand.length - selectedCards.length < 1
+    ) {
       return ids;
     }
     for (const meld of state.tableMelds) {
@@ -476,7 +495,14 @@ export function useRami72Game(params: {
       }
     }
     return ids;
-  }, [isSimple, isHumanPlay, humanOpened, selectedCards, state.tableMelds]);
+  }, [
+    isSimple,
+    isHumanPlay,
+    humanOpened,
+    selectedCards,
+    visibleHumanHand.length,
+    state.tableMelds,
+  ]);
 
   const swappableMeldIds = useMemo(() => {
     const ids = new Set<string>();
@@ -584,6 +610,7 @@ export function useRami72Game(params: {
               hasOpened: prev.hasOpened[0],
               hasTopDiscard: prev.discard.length > 0,
               canOpenUsingDiscard,
+              handSize: prev.hands[0].length,
             })
           ) {
             return prev;
@@ -687,11 +714,29 @@ export function useRami72Game(params: {
 
   const handleStageSelectedMeld = useCallback(() => {
     if (!selectedMeldBundle) return;
+    if (!isSimple) {
+      const nextStagedCount = stagedCardIds.size + selectedCards.length;
+      if (
+        nextStagedCount > MAX_OPENING_CARDS ||
+        humanHand.length - nextStagedCount < 1
+      ) {
+        setFeedbackMessage(
+          `L'étalage ne peut pas dépasser ${MAX_OPENING_CARDS} cartes (gardez au moins 1 carte à défausser).`
+        );
+        return;
+      }
+    }
     ramiAudio.playCardSnap();
     setStagedMelds((prev) => [...prev, ...selectedMeldBundle.melds]);
     setSelectedIds(new Set());
     setFeedbackMessage(null);
-  }, [selectedMeldBundle]);
+  }, [
+    selectedMeldBundle,
+    isSimple,
+    stagedCardIds.size,
+    selectedCards.length,
+    humanHand.length,
+  ]);
 
   const handleUnstageMeld = useCallback((meldId: string) => {
     setStagedMelds((prev) => prev.filter((m) => m.id !== meldId));
@@ -768,6 +813,21 @@ export function useRami72Game(params: {
   const handleCommitMelds = useCallback(
     (meldsToCommit: TableMeld[], isOpening: boolean) => {
       const totalPts = meldsToCommit.reduce((sum, m) => sum + m.points, 0);
+      const usedIds = new Set<string>();
+      for (const m of meldsToCommit) {
+        for (const s of m.slots) usedIds.add(s.card.id);
+      }
+
+      if (
+        usedIds.size > MAX_OPENING_CARDS ||
+        state.hands[0].length - usedIds.size < 1
+      ) {
+        setFeedbackMessage(
+          `Vous devez garder au moins 1 carte à défausser (étalage limité à ${MAX_OPENING_CARDS} cartes maximum).`
+        );
+        return;
+      }
+
       if (isOpening) {
         const openingCheck = validateOpeningMelds(
           meldsToCommit,
@@ -783,16 +843,17 @@ export function useRami72Game(params: {
         }
       }
 
-      const usedIds = new Set<string>();
-      for (const m of meldsToCommit) {
-        for (const s of m.slots) usedIds.add(s.card.id);
-      }
-
       setStagedMelds([]);
       setSelectedIds(new Set());
       setFeedbackMessage(null);
 
       setState((prev) => {
+        if (
+          usedIds.size > MAX_OPENING_CARDS ||
+          prev.hands[0].length - usedIds.size < 1
+        ) {
+          return prev;
+        }
         const nextHands = [...prev.hands];
         nextHands[0] = nextHands[0].filter((c) => !usedIds.has(c.id));
 
@@ -804,12 +865,22 @@ export function useRami72Game(params: {
         if (isOpening) {
           nextHasOpened[0] = true;
           nextOpenedWith[0] = totalPts;
-          nextHighest = totalPts;
-          nextLastOpener = 0;
+          if (
+            prev.highestOpeningScore === null
+              ? totalPts >= INITIAL_THRESHOLD
+              : totalPts > prev.highestOpeningScore
+          ) {
+            nextHighest = totalPts;
+            nextLastOpener = 0;
+          }
         }
 
         const nextTableMelds = [...prev.tableMelds, ...meldsToCommit];
-        const updatedState: TableState = {
+        const isFullHandUnderThreshold =
+          isOpening &&
+          usedIds.size === MAX_OPENING_CARDS &&
+          totalPts < requiredThreshold;
+        return {
           ...prev,
           hands: nextHands,
           tableMelds: nextTableMelds,
@@ -824,26 +895,17 @@ export function useRami72Game(params: {
               : prev.lastDrawnCardId,
           speech: {
             ...prev.speech,
-            0: isOpening ? `Étale ${totalPts} pts !` : `Pose +${totalPts} pts`,
+            0: isOpening
+              ? isFullHandUnderThreshold
+                ? `Étale 14 cartes (${totalPts} pts) !`
+                : `Étale ${totalPts} pts !`
+              : `Pose +${totalPts} pts`,
           },
           soundCue: nextSoundCue(prev, isOpening ? 'open72' : 'meld'),
         };
-
-        if (nextHands[0].length === 0) {
-          return enterRevealState(
-            updatedState,
-            0,
-            nextHands,
-            meldsToCommit.map((m) => m.id),
-            isOpening
-              ? `Étale toute sa main (${totalPts} pts) !`
-              : 'Étale sa dernière combinaison !'
-          );
-        }
-        return updatedState;
       });
     },
-    [requiredThreshold, state.mustOpenWithDiscardId]
+    [requiredThreshold, state.mustOpenWithDiscardId, state.hands]
   );
 
   const handleClickTableMeld = useCallback(
@@ -884,6 +946,12 @@ export function useRami72Game(params: {
       }
 
       if (extendableMeldIds.has(meld.id)) {
+        if (state.hands[0].length - selectedCards.length < 1) {
+          setFeedbackMessage(
+            'Vous devez garder au moins 1 carte à défausser.'
+          );
+          return;
+        }
         const extended = tryExtendTableMeld(meld, selectedCards);
         if (extended) {
           const usedIds = new Set(selectedCards.map((c) => c.id));
@@ -891,12 +959,13 @@ export function useRami72Game(params: {
           setFeedbackMessage(null);
 
           setState((prev) => {
+            if (prev.hands[0].length - usedIds.size < 1) return prev;
             const nextHands = [...prev.hands];
             nextHands[0] = nextHands[0].filter((c) => !usedIds.has(c.id));
             const nextTableMelds = prev.tableMelds.map((m) =>
               m.id === meld.id ? extended : m
             );
-            const updated: TableState = {
+            return {
               ...prev,
               hands: nextHands,
               tableMelds: nextTableMelds,
@@ -907,16 +976,6 @@ export function useRami72Game(params: {
               speech: { ...prev.speech, 0: 'Complète le tapis' },
               soundCue: nextSoundCue(prev, 'meld'),
             };
-            if (nextHands[0].length === 0) {
-              return enterRevealState(
-                updated,
-                0,
-                nextHands,
-                [extended.id],
-                'Complète et vide sa main !'
-              );
-            }
-            return updated;
           });
         }
       }
@@ -928,6 +987,7 @@ export function useRami72Game(params: {
       swappableMeldIds,
       extendableMeldIds,
       sortMode,
+      state.hands,
     ]
   );
 
@@ -1036,8 +1096,14 @@ export function useRami72Game(params: {
 
         const aiNeedsSecondaryOpen =
           !isSimple && !prev.isInitialTapisCard && !prev.hasOpened[aiIdx];
-        const aiCanDrawDiscard =
-          prev.isInitialTapisCard || prev.hasOpened[aiIdx] || aiNeedsSecondaryOpen;
+        const aiCanDrawDiscard = canPlayerDrawDiscard({
+          isSimple,
+          isInitialTapisCard: prev.isInitialTapisCard,
+          hasOpened: prev.hasOpened[aiIdx],
+          hasTopDiscard: topDiscard !== null,
+          canOpenUsingDiscard: aiNeedsSecondaryOpen,
+          handSize: prev.hands[aiIdx].length,
+        });
         const source = isSimple
           ? decideSimpleAIDrawSource({
               hand: prev.hands[aiIdx],
@@ -1209,7 +1275,7 @@ export function useRami72Game(params: {
         let cueKind: SoundCueKind = 'snap';
         const changedMeldIds: string[] = [];
 
-        // 1. If not opened yet -> check if AI can open legally & beat the current threshold
+        // 1. If not opened yet -> check if AI can open legally (standard >= req OR full-hand 14 cards)
         if (!nextHasOpened[aiIdx]) {
           const req = getRequiredThreshold(nextHighest);
           const best = findBestOpeningMelds(
@@ -1218,21 +1284,36 @@ export function useRami72Game(params: {
             req,
             prev.mustOpenWithDiscardId
           );
-          if (best.totalPoints >= req && best.melds.length > 0) {
+          if (
+            best.melds.length > 0 &&
+            best.usedCardIds.size <= MAX_OPENING_CARDS &&
+            hand.length - best.usedCardIds.size >= 1
+          ) {
+            const isFullHandUnderReq =
+              best.usedCardIds.size === MAX_OPENING_CARDS && best.totalPoints < req;
             hand = hand.filter((c) => !best.usedCardIds.has(c.id));
             tableMelds = [...tableMelds, ...best.melds];
             changedMeldIds.push(...best.melds.map((m) => m.id));
             nextHasOpened[aiIdx] = true;
             nextOpenedWith[aiIdx] = best.totalPoints;
-            nextHighest = best.totalPoints;
-            nextLastOpener = aiIdx;
-            actionNote = `Étale ${best.totalPoints} pts !`;
+            if (
+              nextHighest === null
+                ? best.totalPoints >= INITIAL_THRESHOLD
+                : best.totalPoints > nextHighest
+            ) {
+              nextHighest = best.totalPoints;
+              nextLastOpener = aiIdx;
+            }
+            actionNote = isFullHandUnderReq
+              ? `Étale 14 cartes (${best.totalPoints} pts) !`
+              : `Étale ${best.totalPoints} pts !`;
             cueKind = 'open72';
           }
         }
 
         // 2. If opened -> swap jokers (Maître/Salon), lay down new melds, extend existing table melds
-        if (nextHasOpened[aiIdx] && hand.length > 0) {
+        // Toujours garder au moins 1 carte en main à défausser (étalage <= 14 cartes)
+        if (nextHasOpened[aiIdx] && hand.length > 1) {
           if (difficulty !== 'detente') {
             let swappedAny = true;
             while (swappedAny && hand.length > 0) {
@@ -1255,17 +1336,23 @@ export function useRami72Game(params: {
             }
           }
 
-          const extra = findBestDisjointMelds(hand, aiIdx);
-          if (extra.melds.length > 0) {
-            hand = hand.filter((c) => !extra.usedCardIds.has(c.id));
-            tableMelds = [...tableMelds, ...extra.melds];
-            changedMeldIds.push(...extra.melds.map((m) => m.id));
-            if (!actionNote) actionNote = `Pose +${extra.totalPoints} pts`;
-            if (cueKind === 'snap') cueKind = 'meld';
+          if (hand.length >= 4) {
+            const maxExtraCards = Math.min(MAX_OPENING_CARDS, hand.length - 1);
+            const extra = findBestDisjointMelds(hand, aiIdx, maxExtraCards);
+            if (
+              extra.melds.length > 0 &&
+              hand.length - extra.usedCardIds.size >= 1
+            ) {
+              hand = hand.filter((c) => !extra.usedCardIds.has(c.id));
+              tableMelds = [...tableMelds, ...extra.melds];
+              changedMeldIds.push(...extra.melds.map((m) => m.id));
+              if (!actionNote) actionNote = `Pose +${extra.totalPoints} pts`;
+              if (cueKind === 'snap') cueKind = 'meld';
+            }
           }
 
           if (difficulty !== 'detente') {
-            const plan = planLayoffs(hand, tableMelds);
+            const plan = planLayoffs(hand, tableMelds, 1);
             if (plan.actions.length > 0) {
               tableMelds = plan.melds;
               hand = plan.hand;
@@ -1280,7 +1367,7 @@ export function useRami72Game(params: {
             }
           } else {
             let extendedAny = true;
-            while (extendedAny && hand.length > 0) {
+            while (extendedAny && hand.length > 1) {
               extendedAny = false;
               for (let cIdx = 0; cIdx < hand.length; cIdx++) {
                 const card = hand[cIdx];
@@ -1624,6 +1711,7 @@ export function useRami72Game(params: {
       hasOpened: humanOpened,
       hasTopDiscard: topDiscard !== null,
       canOpenUsingDiscard: canOpenWithSecondaryDiscard,
+      handSize: humanHand.length,
     });
 
   const lastDrawnCard = useMemo(

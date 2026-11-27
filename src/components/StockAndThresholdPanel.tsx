@@ -50,23 +50,23 @@ export function StockAndThresholdPanel({
   return (
     <aside
       aria-label={isSimple ? 'Pioche et défausse du tapis' : 'Pioche, défausse et seuil du 72'}
-      className="flex shrink-0 flex-row items-center justify-between gap-3 rounded-2xl border border-[#D4AF37]/20 bg-[#071610]/78 p-3.5 backdrop-blur-xs sm:w-56 sm:flex-col sm:justify-center sm:gap-4 sm:p-4"
+      className="flex shrink-0 flex-row items-center justify-between gap-2 rounded-xl border border-[#D4AF37]/20 bg-[#071610]/78 px-2.5 py-1.5 backdrop-blur-xs sm:w-56 sm:flex-col sm:justify-center sm:gap-4 sm:rounded-2xl sm:p-4"
     >
       {/* Live Threshold / Mode Plaque */}
       <div className="min-w-0 text-left sm:w-full sm:border-b sm:border-white/10 sm:pb-3 sm:text-center">
         {isSimple ? (
           <>
-            <p className="text-[11px] font-medium text-[#A3B6AD]">Mode Simple</p>
-            <p className="mt-0.5 font-display text-lg font-semibold text-[#E5C158]">
+            <p className="text-[10px] font-medium text-[#A3B6AD] sm:text-[11px]">Mode Simple</p>
+            <p className="mt-0.5 font-display text-sm font-semibold text-[#E5C158] sm:text-lg">
               Sans comptage
             </p>
-            <p className="mt-0.5 truncate text-[11px] text-[#B8C7C0]">
-              Pioche tapis ou caché · 13 cartes
+            <p className="mt-0.5 truncate text-[10px] text-[#B8C7C0] sm:text-[11px]">
+              Pioche libre · 13 cartes
             </p>
           </>
         ) : (
           <>
-            <p className="text-[11px] font-medium text-[#A3B6AD]">
+            <p className="text-[10px] font-medium text-[#A3B6AD] sm:text-[11px]">
               {humanOpened
                 ? 'Votre statut'
                 : highestOpeningScore === null
@@ -74,19 +74,19 @@ export function StockAndThresholdPanel({
                 : 'Seuil à dépasser'}
             </p>
             {humanOpened ? (
-              <p className="mt-0.5 font-display text-lg font-semibold text-[#E5C158]">
+              <p className="mt-0.5 font-display text-sm font-semibold text-[#E5C158] sm:text-lg">
                 Ouvert ({humanOpenedWith} pts)
               </p>
             ) : (
-              <p className="mt-0.5 font-mono text-2xl font-semibold tabular-nums text-[#E5C158]">
+              <p className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-[#E5C158] sm:text-2xl">
                 {requiredThreshold} pts
               </p>
             )}
-            <p className="mt-0.5 truncate text-[11px] text-[#B8C7C0]">
+            <p className="mt-0.5 truncate text-[10px] text-[#B8C7C0] sm:text-[11px]">
               {humanOpened
-                ? 'Posez et complétez librement'
+                ? 'Posez librement'
                 : highestOpeningScore === null
-                ? 'Premier à étaler ≥ 72 pts'
+                ? 'Étalage ≥ 72 pts'
                 : `> ${highestOpeningScore} pts (${players[lastOpenerIndex!]?.name})`}
             </p>
           </>
@@ -94,7 +94,7 @@ export function StockAndThresholdPanel({
       </div>
 
       {/* Pioche & Défausse Interactive Slots */}
-      <div className="flex items-center gap-4 sm:gap-5 shrink-0">
+      <div className="flex items-center gap-3 sm:gap-5 shrink-0">
         {/* Pioche (cartes cachées) */}
         <div className="flex flex-col items-center">
           <button
@@ -106,7 +106,7 @@ export function StockAndThresholdPanel({
                 ? 'Remélanger la défausse et piocher une carte cachée'
                 : `Piocher une carte cachée (${stockCount} restantes)`
             }
-            className={`group relative rounded-lg transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158] ${
+            className={`group relative rounded-md sm:rounded-lg transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158] ${
               isHumanDraw && hasDrawableStock
                 ? 'cursor-pointer hover:-translate-y-1 ring-2 ring-[#E5C158]/80 ring-offset-2 ring-offset-[#071610]'
                 : 'cursor-default opacity-90'
@@ -121,7 +121,7 @@ export function StockAndThresholdPanel({
                 <CardBack size="sm" className="absolute inset-0" />
               </>
             ) : (
-              <div className="flex h-20 w-14 flex-col items-center justify-center rounded-lg border border-dashed border-[#D4AF37]/40 bg-[#0C241A]/70 text-center text-[10px] text-[#C8D4CE] sm:h-23 sm:w-16">
+              <div className="flex h-16 w-11 flex-col items-center justify-center rounded-md border border-dashed border-[#D4AF37]/40 bg-[#0C241A]/70 text-center text-[9px] text-[#C8D4CE] sm:h-23 sm:w-16 sm:rounded-lg sm:text-[10px]">
                 {canRecycleDiscard ? (
                   <span className="px-1 font-medium text-[#E5C158]">
                     Mélanger ({discardCount - 1})
@@ -132,7 +132,7 @@ export function StockAndThresholdPanel({
               </div>
             )}
           </button>
-          <span className="mt-1.5 font-mono text-[11px] tabular-nums text-[#D4DDD9]">
+          <span className="mt-1 font-mono text-[10px] tabular-nums text-[#D4DDD9] sm:mt-1.5 sm:text-[11px]">
             {canRecycleDiscard ? 'Recyclage' : `Pioche (${stockCount})`}
           </span>
         </div>
@@ -160,7 +160,7 @@ export function StockAndThresholdPanel({
                 ? 'Défausser la carte sélectionnée'
                 : 'Défausse'
             }
-            className={`relative rounded-lg transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158] ${
+            className={`relative rounded-md sm:rounded-lg transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158] ${
               canDrawDiscard || canDiscardSelected
                 ? 'cursor-pointer hover:-translate-y-1 ring-2 ring-[#E5C158]/80 ring-offset-2 ring-offset-[#071610]'
                 : 'cursor-default'
@@ -169,20 +169,20 @@ export function StockAndThresholdPanel({
             {topDiscard ? (
               <PlayingCard card={topDiscard} size="sm" />
             ) : (
-              <div className="flex h-20 w-14 items-center justify-center rounded-lg border border-dashed border-white/25 text-[10px] text-[#98ABA3] sm:h-23 sm:w-16">
+              <div className="flex h-16 w-11 items-center justify-center rounded-md border border-dashed border-white/25 text-[9px] text-[#98ABA3] sm:h-23 sm:w-16 sm:rounded-lg sm:text-[10px]">
                 Vide
               </div>
             )}
           </button>
-          <span className="mt-1.5 text-[11px] text-[#D4DDD9] whitespace-nowrap">
+          <span className="mt-1 text-[10px] text-[#D4DDD9] whitespace-nowrap sm:mt-1.5 sm:text-[11px]">
             {canDiscardSelected
               ? 'Défausser ici'
               : canDrawDiscard && topDiscard
               ? !isSimple && isInitialTapisCard
                 ? '15e dévoilée'
                 : canOpenWithSecondaryDiscard
-                ? 'Prendre pour étaler'
-                : 'Prendre du tapis'
+                ? 'Prendre (étaler)'
+                : 'Prendre tapis'
               : isInitialTapisCard && topDiscard
               ? '15e dévoilée'
               : 'Défausse'}

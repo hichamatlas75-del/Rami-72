@@ -197,6 +197,22 @@ export function RulesDrawer({ open, mode = 'rami72', onClose }: RulesDrawerProps
                     <strong className="text-[#E5C158]">strictement plus</strong> que la dernière
                     ouverture (ex. si Youssef ouvre à 76 pts, il faut au moins 77 pts au total).
                   </li>
+                  <li>
+                    <strong className="text-white">Maximum 14 cartes étalées :</strong>{' '}
+                    l&rsquo;étalage ne doit jamais dépasser{' '}
+                    <strong className="text-[#E5C158]">14 cartes</strong> (gardez toujours au
+                    moins <strong className="text-white">1 carte à défausser</strong> sur 15).
+                  </li>
+                  <li>
+                    <strong className="text-white">Main complète sans 72 pts :</strong> si un
+                    joueur non encore ouvert étale toute sa main (
+                    <strong className="text-[#E5C158]">
+                      14 cartes combinées + 1 carte à défausser
+                    </strong>
+                    ), la règle des 72 points ne s&rsquo;applique pas : seuls au moins{' '}
+                    <strong className="text-white">1 trio/carré sans Joker</strong> et{' '}
+                    <strong className="text-white">1 suite sans Joker</strong> sont obligatoires.
+                  </li>
                 </ul>
               </section>
 
@@ -237,7 +253,10 @@ export function RulesDrawer({ open, mode = 'rami72', onClose }: RulesDrawerProps
                         <strong className="text-white">Une fois ouvert (étalé) :</strong>{' '}
                         prenez au choix la{' '}
                         <strong className="text-[#E5C158]">dernière carte jetée</strong> ou
-                        une carte cachée.
+                        une carte cachée —{' '}
+                        <strong className="text-white">sauf s’il ne vous reste qu’1 carte</strong>{' '}
+                        en main, auquel cas vous devez piocher uniquement sur les{' '}
+                        <strong className="text-[#E5C158]">cartes cachées</strong>.
                       </li>
                       <li>
                         <strong className="text-white">Avant d’avoir étalé :</strong> vous
@@ -257,7 +276,8 @@ export function RulesDrawer({ open, mode = 'rami72', onClose }: RulesDrawerProps
                     <strong className="text-white">2. Poser / Compléter :</strong> préparez vos
                     combinaisons pour atteindre le seuil, ou une fois ouvert, posez librement,
                     complétez n’importe quelle combinaison du tapis ou récupérez un Joker en le
-                    remplaçant par la carte exacte.
+                    remplaçant par la carte exacte (en gardant toujours au moins 1 carte à
+                    défausser).
                   </li>
                   <li>
                     <strong className="text-white">3. Défausser :</strong> terminez votre tour
