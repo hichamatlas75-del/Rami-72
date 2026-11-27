@@ -236,17 +236,13 @@ export function PlayerHandArea({
                 {mustOpenWithDiscardCard && (
                   <span
                     className={`inline-flex items-center rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-medium whitespace-nowrap ${
-                      stagedOpeningCheck.usesRestrictedDiscard &&
-                      stagedOpeningCheck.discardOutsideMandatory
+                      stagedOpeningCheck.usesRestrictedDiscard
                         ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
                         : 'border-amber-400/35 bg-amber-500/10 text-amber-200'
                     }`}
                   >
-                    {stagedOpeningCheck.usesRestrictedDiscard &&
-                    stagedOpeningCheck.discardOutsideMandatory
-                      ? '✓'
-                      : '✕'}{' '}
-                    {formatCardShort(mustOpenWithDiscardCard)} en 2e trio/suite
+                    {stagedOpeningCheck.usesRestrictedDiscard ? '✓' : '✕'}{' '}
+                    Inclut {formatCardShort(mustOpenWithDiscardCard)}
                   </span>
                 )}
               </>
@@ -352,9 +348,6 @@ export function PlayerHandArea({
                   ? 'Manque 1 trio sans joker'
                   : !stagedOpeningCheck.hasPureRun
                   ? 'Manque 1 suite sans joker'
-                  : mustOpenWithDiscardCard &&
-                    !stagedOpeningCheck.discardOutsideMandatory
-                  ? '2e trio ou 2e suite requis'
                   : !stagedOpeningCheck.meetsPureMin
                   ? `Sans joker : ${stagedOpeningCheck.purePoints}/${INITIAL_OPENING_PURE_MIN} pts`
                   : `Étaler (${stagedTotalPoints}/${requiredThreshold} pts)`}
@@ -405,7 +398,7 @@ export function PlayerHandArea({
                   ? 'À vous · Dernière carte en main : piochez uniquement caché'
                   : 'À vous · Prenez la dernière carte jetée ou piochez caché'
                 : canOpenWithSecondaryDiscard && topDiscard
-                ? `À vous · Piochez caché ou prenez « ${formatCardShort(topDiscard)} » pour étaler (2e trio/suite)`
+                ? `À vous · Piochez caché ou prenez « ${formatCardShort(topDiscard)} » pour étaler (≥ 72 pts ou main complète)`
                 : 'À vous · Piochez d’abord une carte cachée'}
             </span>
           ) : isHumanPlay ? (
@@ -439,7 +432,7 @@ export function PlayerHandArea({
                   ? 'Toute votre main est prête à être étalée !'
                   : 'Main prête : étalez puis défaussez votre dernière carte !'
                 : mustOpenWithDiscardCard
-                ? `Étalez sur le coup avec « ${formatCardShort(mustOpenWithDiscardCard)} » en 2e trio ou 2e suite`
+                ? `Étalez sur le coup avec « ${formatCardShort(mustOpenWithDiscardCard)} » (≥ 72 pts ou 14 cartes)`
                 : isSimple
                 ? 'Formez des suites ou trios avec vos 13 cartes, ou défaussez 1 carte'
                 : humanOpened

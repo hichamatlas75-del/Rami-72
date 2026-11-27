@@ -683,7 +683,7 @@ describe('rami72Engine', () => {
       expect(drawChoice).toBe('discard');
     });
 
-    it('pre-opening discard draw requires opening immediately with the discard card in a 2nd trio or 2nd suite (never the mandatory trio/suite)', () => {
+    it('pre-opening tapis draw is exceptionally allowed whenever it enables opening immediately (>= 72 pts or full 14-card hand)', () => {
       const pureSetKings = validateMeld(
         [card('R', 'hearts'), card('R', 'diamonds'), card('R', 'clubs')],
         0
@@ -701,7 +701,7 @@ describe('rami72Engine', () => {
         0
       )!; // 18 -> total 78
 
-      // 1. Discard card (4♣) is in the 2nd trio while mandatory pure Set (R-trio) & pure Run (V-D-R♠) remain untouched -> VALID
+      // 1. Discard card in a 2nd trio -> VALID
       const valid2ndSet = validateOpeningMelds(
         [pureSetKings, pureRunVDR, pureSetFours],
         72,
@@ -709,35 +709,26 @@ describe('rami72Engine', () => {
       );
       expect(valid2ndSet.valid).toBe(true);
       expect(valid2ndSet.usesRestrictedDiscard).toBe(true);
-      expect(valid2ndSet.discardOutsideMandatory).toBe(true);
 
-      // 2. Discard card (7♣) is in the 2nd suite while mandatory pure Set & Run remain untouched -> VALID (78 pts)
-      const valid2ndRun = validateOpeningMelds(
-        [pureSetKings, pureRunVDR, pureRunLow],
-        72,
-        card('7', 'clubs').id
-      );
-      expect(valid2ndRun.valid).toBe(true);
-
-      // 3. Discard card (R♠) enters the ONLY suite (V-D-R♠) -> REJECTED!
-      const invalidMandatoryRun = validateOpeningMelds(
+      // 2. Discard card in the ONLY suite (V-D-R♠) enabling >= 72 pts -> VALID!
+      const validMandatoryRun = validateOpeningMelds(
         [pureSetKings, pureRunVDR, pureSetFours],
         72,
         card('R', 'spades').id
       );
-      expect(invalidMandatoryRun.valid).toBe(false);
-      expect(invalidMandatoryRun.discardOutsideMandatory).toBe(false);
+      expect(validMandatoryRun.valid).toBe(true);
+      expect(validMandatoryRun.usesRestrictedDiscard).toBe(true);
 
-      // 4. Discard card (R♣) enters the ONLY set (R-trio) -> REJECTED!
-      const invalidMandatorySet = validateOpeningMelds(
+      // 3. Discard card in the ONLY set (R-trio) enabling >= 72 pts -> VALID!
+      const validMandatorySet = validateOpeningMelds(
         [pureSetKings, pureRunVDR, pureRunLow],
         72,
         card('R', 'clubs').id
       );
-      expect(invalidMandatorySet.valid).toBe(false);
-      expect(invalidMandatorySet.discardOutsideMandatory).toBe(false);
+      expect(validMandatorySet.valid).toBe(true);
+      expect(validMandatorySet.usesRestrictedDiscard).toBe(true);
 
-      // 5. Discard card (9♠) is not used in the opening at all -> REJECTED!
+      // 4. Discard card (9♠) is not used in the opening at all -> REJECTED!
       const unusedDiscard = validateOpeningMelds(
         [pureSetKings, pureRunVDR, pureSetFours],
         72,
@@ -746,41 +737,8 @@ describe('rami72Engine', () => {
       expect(unusedDiscard.valid).toBe(false);
       expect(unusedDiscard.usesRestrictedDiscard).toBe(false);
 
-      // 6. Solver + AI: holding R-trio (30) + V-D-R♠ (30) + 4♥,4♦ (missing 4♣) -> taking 4♣ opens legitimately!
-      const handNeeds2ndTrio = [
-        card('R', 'hearts'),
-        card('R', 'diamonds'),
-        card('R', 'clubs'),
-        card('V', 'spades'),
-        card('D', 'spades'),
-        card('R', 'spades'),
-        card('4', 'hearts'),
-        card('4', 'diamonds'),
-      ];
-      const discard4c = card('4', 'clubs');
-      const secSol = findBestOpeningMelds(
-        [...handNeeds2ndTrio, discard4c],
-        0,
-        72,
-        discard4c.id
-      );
-      expect(secSol.totalPoints).toBe(72);
-      expect(validateOpeningMelds(secSol.melds, 72, discard4c.id).valid).toBe(true);
-      expect(
-        decideAIDrawSource({
-          hand: handNeeds2ndTrio,
-          topDiscard: discard4c,
-          hasOpened: false,
-          tableMelds: [],
-          playerIndex: 1,
-          requiredThreshold: 72,
-          difficulty: 'salon',
-          mustOpenWithDiscard: true,
-        })
-      ).toBe('discard');
-
-      // 7. Solver + AI: holding R-trio (30) + 4-trio (12) + 9-trio (27) + V♠,D♠ (missing R♠ for the ONLY suite)
-      // Total with R♠ would be 30+12+27+30=99 >= 72, BUT R♠ enters the ONLY (mandatory) suite -> MUST NOT draw discard!
+      // 5. Solver + AI: holding R-trio (30) + 4-trio (12) + 9-trio (27) + V♠,D♠ (missing R♠ for the ONLY suite)
+      // Total with R♠ = 99 >= 72 -> MUST allow opening and AI draws discard!
       const handNeeds1stSuite = [
         card('R', 'hearts'),
         card('R', 'diamonds'),
@@ -795,14 +753,72 @@ describe('rami72Engine', () => {
         card('D', 'spades'),
       ];
       const discardRs = card('R', 'spades');
-      expect(
-        findBestOpeningMelds([...handNeeds1stSuite, discardRs], 0, 72, discardRs.id)
-          .melds
-      ).toHaveLength(0);
+      const suiteSol = findBestOpeningMelds(
+        [...handNeeds1stSuite, discardRs],
+        0,
+        72,
+        discardRs.id
+      );
+      expect(suiteSol.totalPoints).toBe(99);
+      expect(validateOpeningMelds(suiteSol.melds, 72, discardRs.id).valid).toBe(true);
       expect(
         decideAIDrawSource({
           hand: handNeeds1stSuite,
           topDiscard: discardRs,
+          hasOpened: false,
+          tableMelds: [],
+          playerIndex: 1,
+          requiredThreshold: 72,
+          difficulty: 'maitre',
+          mustOpenWithDiscard: true,
+        })
+      ).toBe('discard');
+
+      // 6. Solver + AI: 14-card full-hand opening (< 72 pts) completed by taking the revealed card for the ONLY pure suite
+      const handNeedsFullHandSuite = [
+        card('2', 'spades'),
+        card('2', 'hearts'),
+        card('2', 'clubs'), // pure set (3)
+        card('3', 'spades'),
+        card('3', 'hearts'),
+        card('3', 'clubs'),
+        card('3', 'diamonds', 1), // pure set (4)
+        card('4', 'clubs'),
+        card('5', 'clubs'),
+        card('6', 'clubs'),
+        joker(1), // impure run (4)
+        card('3', 'diamonds'),
+        card('4', 'diamonds'), // needs 5♦ for the ONLY pure run (3) -> 14 cards total, 52 pts < 72
+        card('9', 'hearts'), // 15th card to discard
+      ];
+      const discard5d = card('5', 'diamonds');
+      const fullSol = findBestOpeningMelds(
+        [...handNeedsFullHandSuite, discard5d],
+        0,
+        72,
+        discard5d.id
+      );
+      expect(fullSol.usedCardIds.size).toBe(14);
+      expect(fullSol.totalPoints).toBeLessThan(72);
+      expect(validateOpeningMelds(fullSol.melds, 72, discard5d.id).valid).toBe(true);
+      expect(
+        decideAIDrawSource({
+          hand: handNeedsFullHandSuite,
+          topDiscard: discard5d,
+          hasOpened: false,
+          tableMelds: [],
+          playerIndex: 1,
+          requiredThreshold: 72,
+          difficulty: 'salon',
+          mustOpenWithDiscard: true,
+        })
+      ).toBe('discard');
+
+      // 7. If revealed card still does not allow opening (>= 72 or 14 cards), AI draws from stock
+      expect(
+        decideAIDrawSource({
+          hand: [card('2', 'spades'), card('2', 'hearts'), card('5', 'clubs')],
+          topDiscard: card('2', 'clubs'),
           hasOpened: false,
           tableMelds: [],
           playerIndex: 1,

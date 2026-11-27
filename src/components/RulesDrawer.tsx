@@ -260,15 +260,15 @@ export function RulesDrawer({ open, mode = 'rami72', onClose }: RulesDrawerProps
                       </li>
                       <li>
                         <strong className="text-white">Avant d’avoir étalé :</strong> vous
-                        pouvez aussi prendre la{' '}
-                        <strong className="text-[#E5C158]">dernière carte jetée</strong>{' '}
-                        uniquement si vous{' '}
-                        <strong className="text-white">étalez sur le coup</strong> et que
-                        cette carte complète un{' '}
-                        <strong className="text-[#E5C158]">
-                          2e trio ou une 2e suite
-                        </strong>{' '}
-                        (hors du trio et de la suite obligatoires).
+                        pouvez exceptionnellement prendre la{' '}
+                        <strong className="text-[#E5C158]">carte dévoilée du tapis</strong>{' '}
+                        si vous{' '}
+                        <strong className="text-white">étalez sur le coup</strong> en
+                        l’utilisant — soit avec au moins{' '}
+                        <strong className="text-[#E5C158]">72 points</strong> (ou le seuil à
+                        battre), soit en étalant{' '}
+                        <strong className="text-[#E5C158]">toute votre main</strong> (14
+                        cartes + 1 défausse).
                       </li>
                     </ul>
                   </li>

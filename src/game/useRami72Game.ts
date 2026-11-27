@@ -995,7 +995,7 @@ export function useRami72Game(params: {
     if (!isHumanPlay) return;
     if (!isSimple && state.mustOpenWithDiscardId) {
       setFeedbackMessage(
-        'Vous devez étaler sur le coup avec la carte prise sur le tapis (en 2e trio/suite) ou la remettre sur le tapis.'
+        'Vous devez étaler sur le coup avec la carte prise sur le tapis (≥ 72 pts ou 14 cartes) ou la remettre sur le tapis.'
       );
       return;
     }

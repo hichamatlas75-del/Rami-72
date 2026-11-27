@@ -432,9 +432,10 @@ export function TitleScreen({
                     04. Pioche &amp; complétion
                   </h3>
                   <p className="text-sm leading-relaxed text-[#BAC8C2]">
-                    Une fois ouvert, ou avant d’ouvrir à condition d’étaler sur le coup en
-                    complétant un 2e trio ou une 2e suite (hors combinaison obligatoire),
-                    vous pouvez prendre la dernière carte jetée ou piocher caché !
+                    Une fois ouvert (avec plus d’1 carte en main), ou exceptionnellement
+                    avant d’ouvrir si vous étalez sur le coup toute votre main ou au moins
+                    72 points, vous pouvez prendre la carte dévoilée du tapis ou piocher
+                    caché !
                   </p>
                 </div>
               </div>

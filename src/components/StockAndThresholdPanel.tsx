@@ -154,7 +154,7 @@ export function StockAndThresholdPanel({
                 ? !isSimple && isInitialTapisCard
                   ? `Prendre la 15e carte dévoilée : ${formatCardShort(topDiscard)}`
                   : canOpenWithSecondaryDiscard
-                  ? `Prendre la dernière carte jetée pour étaler (2e trio/suite) : ${formatCardShort(topDiscard)}`
+                  ? `Prendre exceptionnellement la carte du tapis pour étaler (≥ 72 pts ou main complète) : ${formatCardShort(topDiscard)}`
                   : `Prendre la dernière carte jetée : ${formatCardShort(topDiscard)}`
                 : canDiscardSelected
                 ? 'Défausser la carte sélectionnée'

@@ -715,7 +715,6 @@ export interface OpeningValidationResult {
   meetsPureMin: boolean;
   meetsThreshold: boolean;
   usesRestrictedDiscard: boolean;
-  discardOutsideMandatory: boolean;
   requiredThreshold: number;
   reason?: string;
 }
@@ -744,15 +743,6 @@ export function validateOpeningMelds(
       ) ?? null
     : null;
   const usesRestrictedDiscard = !restrictedDiscardCardId || discardMeld !== null;
-  const outsideMelds = discardMeld
-    ? melds.filter((m) => m.id !== discardMeld.id)
-    : melds;
-  const pureOutsideMelds = outsideMelds.filter(isPureMeld);
-  const hasPureSetOutside = pureOutsideMelds.some((m) => m.type === 'set');
-  const hasPureRunOutside = pureOutsideMelds.some((m) => m.type === 'run');
-  const discardOutsideMandatory =
-    !restrictedDiscardCardId ||
-    (discardMeld !== null && hasPureSetOutside && hasPureRunOutside);
 
   const valid =
     melds.length > 0 &&
@@ -761,8 +751,7 @@ export function validateOpeningMelds(
     hasPureRun &&
     meetsPureMin &&
     meetsThreshold &&
-    usesRestrictedDiscard &&
-    discardOutsideMandatory;
+    usesRestrictedDiscard;
 
   let reason: string | undefined;
   if (!valid) {
@@ -778,14 +767,6 @@ export function validateOpeningMelds(
       reason = "L'ouverture exige au moins 1 trio/carré sans joker.";
     } else if (!hasPureRun) {
       reason = "L'ouverture exige au moins 1 suite sans joker.";
-    } else if (restrictedDiscardCardId && !discardOutsideMandatory) {
-      if (!hasPureSetOutside) {
-        reason =
-          'La carte du tapis ne peut pas entrer dans le trio obligatoire : elle doit compléter un 2e trio ou une 2e suite.';
-      } else {
-        reason =
-          'La carte du tapis ne peut pas entrer dans la suite obligatoire : elle doit compléter un 2e trio ou une 2e suite.';
-      }
     } else if (!meetsPureMin) {
       reason = `Il faut au moins ${INITIAL_OPENING_PURE_MIN} pts sans joker (${purePoints}/${INITIAL_OPENING_PURE_MIN} pts).`;
     } else if (!meetsThreshold) {
@@ -805,7 +786,6 @@ export function validateOpeningMelds(
     meetsPureMin,
     meetsThreshold,
     usesRestrictedDiscard,
-    discardOutsideMandatory,
     requiredThreshold: effectiveThreshold,
     reason,
   };
@@ -846,10 +826,13 @@ function findBestPureBaseOpening(
   ownerIndex: number,
   effectiveThreshold: number,
   minPurePointsNeeded: number,
-  maxCards: number = MAX_OPENING_CARDS
+  maxCards: number = MAX_OPENING_CARDS,
+  initialHasSet = false,
+  initialHasRun = false
 ): MeldSolution {
   const empty: MeldSolution = { melds: [], totalPoints: 0, usedCardIds: new Set() };
-  if (maxCards < 6) return empty;
+  const minCardsNeeded = (initialHasSet ? 0 : 3) + (initialHasRun ? 0 : 3);
+  if (maxCards < minCardsNeeded) return empty;
 
   let totalMaxReal = 0;
   for (const c of hand) {
@@ -861,7 +844,8 @@ function findBestPureBaseOpening(
 
   const { candidates, counts, jokers, pool } = analyzeHand(hand, ownerIndex);
   const pureCandidates = candidates.filter((c) => c.jokerCount === 0);
-  if (pureCandidates.length < 2) return empty;
+  const minPureMeldsNeeded = (initialHasSet ? 0 : 1) + (initialHasRun ? 0 : 1);
+  if (pureCandidates.length < minPureMeldsNeeded) return empty;
 
   const n = pureCandidates.length;
   const suffixHasSet = new Array<boolean>(n + 1).fill(false);
@@ -870,7 +854,9 @@ function findBestPureBaseOpening(
     suffixHasSet[i] = suffixHasSet[i + 1] || pureCandidates[i].type === 'set';
     suffixHasRun[i] = suffixHasRun[i + 1] || pureCandidates[i].type === 'run';
   }
-  if (!suffixHasSet[0] || !suffixHasRun[0]) return empty;
+  if ((!initialHasSet && !suffixHasSet[0]) || (!initialHasRun && !suffixHasRun[0])) {
+    return empty;
+  }
 
   const remCounts = [...counts];
   const chosen: Candidate[] = [];
@@ -992,26 +978,40 @@ function findBestPureBaseOpening(
     dfs(idx + 1, purePts, pureCardCount, remMaxRealPts, hasSet, hasRun);
   };
 
-  dfs(0, 0, 0, totalMaxReal, false, false);
+  dfs(0, 0, 0, totalMaxReal, initialHasSet, initialHasRun);
   return bestSolution ?? empty;
 }
 
 /**
  * Cherche un étalage complet couvrant exactement `targetCards` cartes (14 sur 15
  * pour un étalage direct de toute la main) contenant au moins 1 trio/carré sans
- * joker et 1 suite sans joker, sans condition de 72 points.
+ * joker et 1 suite sans joker (en tenant compte de `initialHasSet` / `initialHasRun`),
+ * sans condition de 72 points.
  */
 function findBestFullHandOpening(
   hand: Card[],
   ownerIndex: number,
-  targetCards: number = MAX_OPENING_CARDS
+  targetCards: number = MAX_OPENING_CARDS,
+  initialHasSet = false,
+  initialHasRun = false
 ): MeldSolution {
   const empty: MeldSolution = { melds: [], totalPoints: 0, usedCardIds: new Set() };
-  if (targetCards < 6 || hand.length < targetCards) return empty;
+  const minCardsNeeded = (initialHasSet ? 0 : 3) + (initialHasRun ? 0 : 3);
+  if (targetCards < minCardsNeeded || hand.length < targetCards) return empty;
+
+  if (initialHasSet && initialHasRun) {
+    if (targetCards === 0) return empty;
+    const cov = findBestCoverageMelds(hand, ownerIndex, targetCards);
+    return cov.usedCardIds.size === targetCards ? cov : empty;
+  }
 
   const { candidates, counts, jokers, pool } = analyzeHand(hand, ownerIndex);
-  const pureSets = candidates.filter((c) => c.jokerCount === 0 && c.type === 'set');
-  const pureRuns = candidates.filter((c) => c.jokerCount === 0 && c.type === 'run');
+  const pureSets = initialHasSet
+    ? [null]
+    : candidates.filter((c) => c.jokerCount === 0 && c.type === 'set');
+  const pureRuns = initialHasRun
+    ? [null]
+    : candidates.filter((c) => c.jokerCount === 0 && c.type === 'run');
   if (pureSets.length === 0 || pureRuns.length === 0) return empty;
 
   let bestSolution: MeldSolution | null = null;
@@ -1019,28 +1019,34 @@ function findBestFullHandOpening(
 
   for (const s of pureSets) {
     for (const r of pureRuns) {
-      const needed = targetCards - s.keys.length - r.keys.length;
+      const sLen = s ? s.keys.length : 0;
+      const rLen = r ? r.keys.length : 0;
+      const needed = targetCards - sLen - rLen;
       if (needed < 0 || needed === 1 || needed === 2) continue;
 
       // Vérifie que s et r sont matérialisables conjointement (en tenant compte du double paquet)
       const usedPerKey = new Map<number, number>();
       let fits = true;
-      for (const k of s.keys) {
-        const next = (usedPerKey.get(k) ?? 0) + 1;
-        if (next > counts[k]) {
-          fits = false;
-          break;
+      if (s) {
+        for (const k of s.keys) {
+          const next = (usedPerKey.get(k) ?? 0) + 1;
+          if (next > counts[k]) {
+            fits = false;
+            break;
+          }
+          usedPerKey.set(k, next);
         }
-        usedPerKey.set(k, next);
       }
       if (!fits) continue;
-      for (const k of r.keys) {
-        const next = (usedPerKey.get(k) ?? 0) + 1;
-        if (next > counts[k]) {
-          fits = false;
-          break;
+      if (r) {
+        for (const k of r.keys) {
+          const next = (usedPerKey.get(k) ?? 0) + 1;
+          if (next > counts[k]) {
+            fits = false;
+            break;
+          }
+          usedPerKey.set(k, next);
         }
-        usedPerKey.set(k, next);
       }
       if (!fits) continue;
 
@@ -1051,11 +1057,23 @@ function findBestFullHandOpening(
         return pool.get(k)![cur];
       };
 
-      const setCards = s.keys.map(takeKey);
-      const runCards = r.keys.map(takeKey);
-      const setMeld = validateMeld(setCards, ownerIndex, 'set');
-      const runMeld = validateMeld(runCards, ownerIndex, 'run');
-      if (!setMeld || !runMeld) continue;
+      const baseMelds: TableMeld[] = [];
+      const baseCards: Card[] = [];
+
+      if (s) {
+        const setCards = s.keys.map(takeKey);
+        const setMeld = validateMeld(setCards, ownerIndex, 'set');
+        if (!setMeld) continue;
+        baseMelds.push(setMeld);
+        baseCards.push(...setCards);
+      }
+      if (r) {
+        const runCards = r.keys.map(takeKey);
+        const runMeld = validateMeld(runCards, ownerIndex, 'run');
+        if (!runMeld) continue;
+        baseMelds.push(runMeld);
+        baseCards.push(...runCards);
+      }
 
       const remHand: Card[] = [...jokers];
       for (const [k, list] of pool.entries()) {
@@ -1072,15 +1090,15 @@ function findBestFullHandOpening(
 
       if (ext.usedCardIds.size !== needed) continue;
 
-      const combinedMelds = [setMeld, runMeld, ...ext.melds];
-      const totalPoints = setMeld.points + runMeld.points + ext.totalPoints;
+      const combinedMelds = [...baseMelds, ...ext.melds];
+      const totalPoints =
+        baseMelds.reduce((sum, m) => sum + m.points, 0) + ext.totalPoints;
       const scoreValue = totalPoints * 10 - countJokersInMelds(combinedMelds);
 
       if (scoreValue > bestScoreValue) {
         bestScoreValue = scoreValue;
         const usedCardIds = new Set<string>();
-        for (const c of setCards) usedCardIds.add(c.id);
-        for (const c of runCards) usedCardIds.add(c.id);
+        for (const c of baseCards) usedCardIds.add(c.id);
         for (const id of ext.usedCardIds) usedCardIds.add(id);
         bestSolution = {
           melds: combinedMelds,
@@ -1102,9 +1120,9 @@ function findBestFullHandOpening(
  * - soit au moins 72 pts de combinaisons sans joker et total >= requiredThreshold,
  *   soit étalage complet de 14 cartes (la règle des 72 pts ne s'applique pas).
  *
- * Si restrictedDiscardCardId est fourni (carte piochée sur le tapis avant d'avoir ouvert),
- * cette carte doit figurer dans une combinaison qui n'est ni l'unique trio pur ni l'unique
- * suite pure obligatoire (elle complète donc un 2e trio ou une 2e suite).
+ * Si restrictedDiscardCardId est fourni (carte dévoilée piochée exceptionnellement
+ * sur le tapis avant d'avoir ouvert), cette carte doit être utilisée immédiatement
+ * dans l'ouverture (>= 72 pts / seuil requis, ou étalage complet de 14 cartes).
  */
 export function findBestOpeningMelds(
   hand: Card[],
@@ -1185,13 +1203,18 @@ export function findBestOpeningMelds(
     const meldD = validateMeld(cardsD, ownerIndex, cand.type);
     if (!meldD) continue;
 
+    const meldDIsPure = isPureMeld(meldD);
+    const meldDProvidesSet = meldDIsPure && meldD.type === 'set';
+    const meldDProvidesRun = meldDIsPure && meldD.type === 'run';
+
     const maxRestCards = MAX_OPENING_CARDS - meldD.slots.length;
-    if (maxRestCards < 6) continue;
+    const minRestCards = (meldDProvidesSet ? 0 : 3) + (meldDProvidesRun ? 0 : 3);
+    if (maxRestCards < minRestCards) continue;
 
     const usedInD = new Set(cardsD.map((c) => c.id));
     const remHand = hand.filter((c) => !usedInD.has(c.id));
 
-    const minPureNeeded = isPureMeld(meldD)
+    const minPureNeeded = meldDIsPure
       ? Math.max(0, INITIAL_OPENING_PURE_MIN - meldD.points)
       : INITIAL_OPENING_PURE_MIN;
     const minThresholdNeeded = Math.max(0, effectiveThreshold - meldD.points);
@@ -1201,7 +1224,9 @@ export function findBestOpeningMelds(
       ownerIndex,
       minThresholdNeeded,
       minPureNeeded,
-      maxRestCards
+      maxRestCards,
+      meldDProvidesSet,
+      meldDProvidesRun
     );
     if (
       restStandard.melds.length > 0 &&
@@ -1217,7 +1242,13 @@ export function findBestOpeningMelds(
     }
 
     if (remHand.length >= maxRestCards) {
-      const restFull = findBestFullHandOpening(remHand, ownerIndex, maxRestCards);
+      const restFull = findBestFullHandOpening(
+        remHand,
+        ownerIndex,
+        maxRestCards,
+        meldDProvidesSet,
+        meldDProvidesRun
+      );
       if (restFull.melds.length > 0) {
         const usedCardIds = new Set<string>(usedInD);
         for (const id of restFull.usedCardIds) usedCardIds.add(id);
